@@ -5,6 +5,15 @@
 
 pid=""
 
+#solve edge case: user logged out and back in, but this script from the old login is still running
+# The old copy has outdated DISPLAY/WAYLAND_DISPLAY values, so scrcpy would open on a display that no longer exists.
+# The newest login wins: stop older copies and their udevadm process. Any main.sh they launched is left alone.
+for oldpid in $(pgrep -u "$UID" -fx "/bin/bash $0") ;do
+  [ "$oldpid" == "$$" ] && continue
+  echo "Stopping older autostart.sh process $oldpid"
+  kill "$oldpid" $(pgrep -P "$oldpid" -x udevadm) 2>/dev/null
+done
+
 #solve edge case: android device present during boot
 # udevadm monitor only catches new events. We check the current udev db for already connected devices.
 if udevadm info --export-db | grep -q 'ID_SERIAL.*Android'; then
